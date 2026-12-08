@@ -4,7 +4,8 @@ Checks: >-
   -google-readability-todo,
   readability-identifier-naming,
   modernize-use-override,
-  modernize-use-nullptr
+  modernize-use-nullptr,
+  -modernize-use-nodiscard
 WarningsAsErrors: '*'
 HeaderFilterRegex: '.*'
 SystemHeaders: false
@@ -26,8 +27,8 @@ CheckOptions:
   readability-identifier-naming.FunctionCase: CamelCase
   readability-identifier-naming.FunctionIgnoredRegexp: '^main$'
   readability-identifier-naming.MethodCase: CamelCase
-  readability-identifier-naming.VariableCase: lower_case
-  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.VariableCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
   # Fields use CamelCase with a trailing underscore only for private access.
   # check_records.py enforces it; ClassMember in clang-tidy means static members.
   readability-identifier-naming.MemberCase: aNy_CasE
