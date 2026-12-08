@@ -10,14 +10,14 @@ TController::TController(TNvmeQueues& queues) : Queues_(queues) {
 }
 
 TLatency TController::ProcessOne() {
-    const auto command = Queues_.FetchSubmission();
+    const auto command = Queues_.Submission.Fetch();
     if (!command) {
         return TLatency::zero();
     }
 
-    constexpr std::size_t kSqEntryBytes = 64;
-    constexpr std::size_t kCqEntryBytes = 16;
-    constexpr std::uint64_t kMaxBlocks = 65536;
+    static constexpr std::size_t kSqEntryBytes = 64;
+    static constexpr std::size_t kCqEntryBytes = 16;
+    static constexpr std::uint64_t kMaxBlocks = 65536;
 
     auto latency = Pcie_.Transfer(EDirection::ToDevice, kSqEntryBytes);
     auto status = ECompletionStatus::Error;
@@ -52,7 +52,7 @@ TLatency TController::ProcessOne() {
     }
 
     latency += Pcie_.Transfer(EDirection::ToHost, kCqEntryBytes);
-    Queues_.PostCompletion(status);
+    Queues_.Completion.Post(status);
 
     return latency;
 }

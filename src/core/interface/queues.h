@@ -7,20 +7,29 @@
 
 namespace NSimulator {
 
-// TODO: do tasks mapping between host and nvme
-class TNvmeQueues {
+// TODO: Model the SQ and CQ as ring buffers
+class TSubmissionQueue {
 public:
-    // The host submits commands to the SQ and reads completions from the CQ
     void Submit(TIoCommand command);
-    std::optional<ECompletionStatus> PollCompletion();
-
-    // The controller fetches commands from the SQ and posts completions to the CQ
-    std::optional<TIoCommand> FetchSubmission();
-    void PostCompletion(ECompletionStatus status);
+    std::optional<TIoCommand> Fetch();
 
 private:
-    std::queue<TIoCommand> SubmissionQueue_;
-    std::queue<ECompletionStatus> CompletionQueue_;
+    std::queue<TIoCommand> Commands_;
+};
+
+class TCompletionQueue {
+public:
+    void Post(ECompletionStatus status);
+    std::optional<ECompletionStatus> Poll();
+
+private:
+    std::queue<ECompletionStatus> Completions_;
+};
+
+// TODO: do tasks mapping between host and nvme
+struct TNvmeQueues {
+    TSubmissionQueue Submission;
+    TCompletionQueue Completion;
 };
 
 }  // namespace NSimulator

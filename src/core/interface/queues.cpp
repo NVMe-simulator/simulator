@@ -2,29 +2,29 @@
 
 namespace NSimulator {
 
-void TNvmeQueues::Submit(TIoCommand command) {
-    SubmissionQueue_.push(command);
+void TSubmissionQueue::Submit(TIoCommand command) {
+    Commands_.push(command);
 }
 
-std::optional<TIoCommand> TNvmeQueues::FetchSubmission() {
-    if (SubmissionQueue_.empty()) {
+std::optional<TIoCommand> TSubmissionQueue::Fetch() {
+    if (Commands_.empty()) {
         return std::nullopt;
     }
-    const auto command = SubmissionQueue_.front();
-    SubmissionQueue_.pop();
+    const auto command = Commands_.front();
+    Commands_.pop();
     return command;
 }
 
-void TNvmeQueues::PostCompletion(ECompletionStatus status) {
-    CompletionQueue_.push(status);
+void TCompletionQueue::Post(ECompletionStatus status) {
+    Completions_.push(status);
 }
 
-std::optional<ECompletionStatus> TNvmeQueues::PollCompletion() {
-    if (CompletionQueue_.empty()) {
+std::optional<ECompletionStatus> TCompletionQueue::Poll() {
+    if (Completions_.empty()) {
         return std::nullopt;
     }
-    const auto status = CompletionQueue_.front();
-    CompletionQueue_.pop();
+    const auto status = Completions_.front();
+    Completions_.pop();
     return status;
 }
 
