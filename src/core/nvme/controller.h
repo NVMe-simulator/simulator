@@ -13,7 +13,7 @@ public:
     explicit TController(TNvmeQueues& queues);
 
     // TODO(nvme): Model doorbell notifications
-    TLatency ProcessOne();
+    void ProcessOne();
 
 private:
     TNvmeQueues& Queues_;
