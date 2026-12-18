@@ -1,0 +1,7 @@
+#pragma once
+
+namespace NSimulator::NStats::NTests {
+
+inline constexpr char kConfigPath[] = R"(@CMAKE_CURRENT_SOURCE_DIR@/tests/config.toml)";
+
+}  // namespace NSimulator::NStats::NTests

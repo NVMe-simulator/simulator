@@ -3,6 +3,7 @@
 ```sh
 cmake --preset dev                         # Configure the build
 cmake --build --preset dev --parallel       # Build
+ctest --test-dir build --output-on-failure  # Run GoogleTest tests
 cmake --build --preset dev --target lint    # Check code style
 cmake --build --preset dev --target format  # Apply formatting
 ```

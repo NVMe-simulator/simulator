@@ -6,7 +6,6 @@ namespace NSimulator {
 
 struct TTranslation {
     PhysicalAddr Address;
-    TLatency Latency;
 };
 
 class TFtl {
