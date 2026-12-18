@@ -37,13 +37,15 @@ class TLatencyManager {
 public:
     static TLatencyManager& Instance();
 
+    void SetUp(const std::string& cfg_path);
+
     std::chrono::nanoseconds GetLatency(ELatencyType);
 
     void Wait(ELatencyType);
-
     void WaitForEach(ELatencyType, uint64_t);
 
-    void SetUp(const std::string& cfg_path);
+    void StartTimekeeping();
+    std::chrono::steady_clock::duration CurrentRunDuration() const;
 
 private:
     TLatencyManager() = default;
@@ -57,6 +59,8 @@ private:
 #endif
 
     bool setted_up_ = false;
+
+    std::chrono::steady_clock::time_point start_;
 };
 
 } // namespace NStats

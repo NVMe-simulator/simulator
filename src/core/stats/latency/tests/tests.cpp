@@ -48,4 +48,47 @@ TEST(LatencyManager, LoadsAllLatencies) {
     EXPECT_EQ(manager.GetLatency(ELatencyType::kNandErase), std::chrono::milliseconds{4});
 }
 
+TEST(LatencyManager, Timekeeping1) {
+    bool t = false;
+#ifdef NoSleepMode
+#undef NoSleepMode
+    t = true;
+#endif
+    auto& manager = TLatencyManager::Instance();
+
+    manager.StartTimekeeping();
+    manager.Wait(ELatencyType::kNandErase);
+
+    EXPECT_GE(
+        manager.CurrentRunDuration(),
+        static_cast<std::chrono::nanoseconds>((std::chrono::milliseconds{4}))
+    );
+    EXPECT_LE(
+        manager.CurrentRunDuration(), 
+        static_cast<std::chrono::nanoseconds>((std::chrono::milliseconds{6}))
+    );
+
+    if (t) {
+        #define NoSleepMode 0
+    }
+}
+
+TEST(LatencyManager, Timekeeping2) {
+#define NoSleepMode 0
+    auto& manager = TLatencyManager::Instance();
+
+    manager.StartTimekeeping();
+    manager.Wait(ELatencyType::kNandErase);
+
+    EXPECT_GE(
+        manager.CurrentRunDuration(),
+        static_cast<std::chrono::nanoseconds>((std::chrono::milliseconds{4}))
+    );
+    EXPECT_LE(
+        manager.CurrentRunDuration(), 
+        static_cast<std::chrono::nanoseconds>((std::chrono::milliseconds{6}))
+    );
+#undef NoSleepMode
+}
+
 }  // namespace NSimulator::NStats::NTests

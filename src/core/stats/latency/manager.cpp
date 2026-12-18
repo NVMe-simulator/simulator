@@ -62,6 +62,20 @@ std::chrono::nanoseconds TLatencyManager::GetLatency(ELatencyType type) {
     }
 }
 
+void TLatencyManager::StartTimekeeping() {
+    start_ = std::chrono::steady_clock::now();
+}
+
+std::chrono::steady_clock::duration TLatencyManager::CurrentRunDuration() const {
+    auto ans = std::chrono::steady_clock::now() - start_;
+
+#ifdef NoSleepMode
+    ans += total_;
+#endif
+
+    return ans;
+}
+
 void TLatencyManager::SetUp(const std::string& cfg_path) {
     if (setted_up_) {
         throw std::logic_error("already setted up");
