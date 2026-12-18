@@ -66,24 +66,23 @@ void TLatencyManager::SetUp(const std::string& cfg_path) {
     if (setted_up_) {
         throw std::logic_error("already setted up");
     }
-    setted_up_ = true;
-
     const auto cfg = toml::parse_file(cfg_path);
 
-    static auto write_to_cfg = [&](std::chrono::nanoseconds& to, std::string_view name) -> void {
-        auto t = cfg[name].as<std::string_view>();
-
-        if (!t) {
-            throw std::invalid_argument(std::format("No {} in latency config", name));
+    const auto readLatency = [&cfg](std::string_view name) {
+        const auto value = cfg[name].value<std::string_view>();
+        if (!value) {
+            throw std::invalid_argument(std::format("Expected a string for '{}' in latency config", name));
         }
-
-        to = StringToNano(*t);
+        return StringToNano(*value);
     };
 
-    write_to_cfg(cfg_.pcie_transfer, "pcie_transfer");
-    write_to_cfg(cfg_.nand_read, "nand_read");
-    write_to_cfg(cfg_.nand_program, "nand_program");
-    write_to_cfg(cfg_.nand_erase, "nand_erase");
+    cfg_ = {
+        .pcie_transfer = readLatency("pcie_transfer"),
+        .nand_read = readLatency("nand_read"),
+        .nand_program = readLatency("nand_program"),
+        .nand_erase = readLatency("nand_erase"),
+    };
+    setted_up_ = true;
 }
 
 TLatencyManager& TLatencyManager::Instance() {

@@ -35,7 +35,17 @@ TEST(LatencyConfig, ReadsPcieTransfer) {
     const auto config = toml::parse_file(kConfigPath);
     const auto delay = config["pcie_transfer"].value<std::string_view>();
     ASSERT_TRUE(delay.has_value());
-    EXPECT_EQ(*delay, "100ms");
+    EXPECT_EQ(*delay, "1ms");
+}
+
+TEST(LatencyManager, LoadsAllLatencies) {
+    auto& manager = TLatencyManager::Instance();
+    ASSERT_NO_THROW(manager.SetUp(kConfigPath));
+
+    EXPECT_EQ(manager.GetLatency(ELatencyType::kPcieTransfer), std::chrono::milliseconds{1});
+    EXPECT_EQ(manager.GetLatency(ELatencyType::kNandRead), std::chrono::milliseconds{2});
+    EXPECT_EQ(manager.GetLatency(ELatencyType::kNandProgram), std::chrono::milliseconds{3});
+    EXPECT_EQ(manager.GetLatency(ELatencyType::kNandErase), std::chrono::milliseconds{4});
 }
 
 }  // namespace NSimulator::NStats::NTests
