@@ -1,15 +1,26 @@
 #include <gtest/gtest.h>
-
-#include "test_config.h"
+#include <test_config.h>
 
 #include <chrono>
 #include <stdexcept>
 #include <string_view>
-
-#include <src/core/stats/latency/manager.h>
 #include <toml++/toml.hpp>
 
+#include <src/core/stats/latency/manager.h>
+
 namespace NSimulator::NStats::NTests {
+namespace {
+
+TLatencyManager& ConfiguredManager() {
+    static auto& instance = []() -> TLatencyManager& {
+        auto& manager = TLatencyManager::Instance();
+        manager.SetUp(kConfigPath);
+        return manager;
+    }();
+    return instance;
+}
+
+}  // namespace
 
 TEST(LatencyManagerUtils, StringToNano) {
     EXPECT_EQ(StringToNano("67ns"), std::chrono::nanoseconds{67});
@@ -39,56 +50,51 @@ TEST(LatencyConfig, ReadsPcieTransfer) {
 }
 
 TEST(LatencyManager, LoadsAllLatencies) {
-    auto& manager = TLatencyManager::Instance();
-    ASSERT_NO_THROW(manager.SetUp(kConfigPath));
+    auto& manager = ConfiguredManager();
 
-    EXPECT_EQ(manager.GetLatency(ELatencyType::kPcieTransfer), std::chrono::milliseconds{1});
-    EXPECT_EQ(manager.GetLatency(ELatencyType::kNandRead), std::chrono::milliseconds{2});
-    EXPECT_EQ(manager.GetLatency(ELatencyType::kNandProgram), std::chrono::milliseconds{3});
-    EXPECT_EQ(manager.GetLatency(ELatencyType::kNandErase), std::chrono::milliseconds{4});
+    EXPECT_EQ(manager.GetLatency(ELatencyType::PcieTransfer), std::chrono::milliseconds{1});
+    EXPECT_EQ(manager.GetLatency(ELatencyType::NandRead), std::chrono::milliseconds{2});
+    EXPECT_EQ(manager.GetLatency(ELatencyType::NandProgram), std::chrono::milliseconds{3});
+    EXPECT_EQ(manager.GetLatency(ELatencyType::NandErase), std::chrono::milliseconds{4});
 }
 
-TEST(LatencyManager, Timekeeping1) {
-    bool t = false;
 #ifdef NoSleepMode
-#undef NoSleepMode
-    t = true;
-#endif
-    auto& manager = TLatencyManager::Instance();
-
+TEST(LatencyManager, WaitAddsLatencyWithoutSleeping) {
+    auto& manager = ConfiguredManager();
+    const auto before = std::chrono::steady_clock::now();
     manager.StartTimekeeping();
-    manager.Wait(ELatencyType::kNandErase);
+    manager.WaitForEach(ELatencyType::PcieTransfer, 1000);
+    const auto elapsed = manager.CurrentRunDuration();
+    const auto wallTime = std::chrono::steady_clock::now() - before;
 
-    EXPECT_GE(
-        manager.CurrentRunDuration(),
-        static_cast<std::chrono::nanoseconds>((std::chrono::milliseconds{4}))
-    );
-    EXPECT_LE(
-        manager.CurrentRunDuration(), 
-        static_cast<std::chrono::nanoseconds>((std::chrono::milliseconds{6}))
-    );
-
-    if (t) {
-        #define NoSleepMode 0
-    }
+    EXPECT_LT(wallTime, std::chrono::seconds{1});
+    EXPECT_GE(elapsed, std::chrono::seconds{1});
+    EXPECT_LE(elapsed, wallTime + std::chrono::seconds{1});
 }
-
-TEST(LatencyManager, Timekeeping2) {
-#define NoSleepMode 0
-    auto& manager = TLatencyManager::Instance();
-
+#else
+TEST(LatencyManager, WaitSleepsForConfiguredLatency) {
+    auto& manager = ConfiguredManager();
+    const auto before = std::chrono::steady_clock::now();
     manager.StartTimekeeping();
-    manager.Wait(ELatencyType::kNandErase);
+    manager.WaitForEach(ELatencyType::PcieTransfer, 4);
+    const auto elapsed = manager.CurrentRunDuration();
+    const auto wallTime = std::chrono::steady_clock::now() - before;
 
-    EXPECT_GE(
-        manager.CurrentRunDuration(),
-        static_cast<std::chrono::nanoseconds>((std::chrono::milliseconds{4}))
-    );
-    EXPECT_LE(
-        manager.CurrentRunDuration(), 
-        static_cast<std::chrono::nanoseconds>((std::chrono::milliseconds{6}))
-    );
-#undef NoSleepMode
+    EXPECT_GE(elapsed, std::chrono::milliseconds{4});
+    EXPECT_LE(elapsed, wallTime);
+}
+#endif
+
+TEST(LatencyManager, RestartExcludesPreviousWait) {
+    auto& manager = ConfiguredManager();
+    manager.StartTimekeeping();
+    manager.Wait(ELatencyType::NandErase);
+    EXPECT_GE(manager.CurrentRunDuration(), std::chrono::milliseconds{4});
+
+    const auto before = std::chrono::steady_clock::now();
+    manager.StartTimekeeping();
+    const auto elapsed = manager.CurrentRunDuration();
+    EXPECT_LE(elapsed, std::chrono::steady_clock::now() - before);
 }
 
 }  // namespace NSimulator::NStats::NTests

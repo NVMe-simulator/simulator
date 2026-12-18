@@ -2,23 +2,21 @@
 
 #include <charconv>
 #include <format>
-#include <fstream>
 #include <limits>
 #include <stdexcept>
+#include <string>
+#include <system_error>
 #include <thread>
-
 #include <toml++/toml.hpp>
 
 namespace NSimulator::NStats {
 
 std::chrono::nanoseconds StringToNano(std::string_view str) {
-    using namespace std::chrono;
-
     int64_t value;
     auto end = str.data() + str.size();
     auto [ptr, ec] = std::from_chars(str.data(), end, value);
 
-    if (ec != std::errc{} || value < 0) {
+    if (ec != std::errc() || value < 0) {
         throw std::invalid_argument(std::format("Invalid duration: {}", str));
     }
 
@@ -42,45 +40,48 @@ std::chrono::nanoseconds StringToNano(std::string_view str) {
         throw std::overflow_error("Duration overflow");
     }
 
-    return nanoseconds{value * multiplier};
+    return std::chrono::nanoseconds{value * multiplier};
 }
 
 std::chrono::nanoseconds TLatencyManager::GetLatency(ELatencyType type) {
     switch (type) {
-        case ELatencyType::kNandErase: {
-            return cfg_.nand_erase;
+        case ELatencyType::NandErase: {
+            return Config_.NandErase;
         }
-        case ELatencyType::kNandProgram: {
-            return cfg_.nand_program;
+        case ELatencyType::NandProgram: {
+            return Config_.NandProgram;
         }
-        case ELatencyType::kNandRead: {
-            return cfg_.nand_read;
+        case ELatencyType::NandRead: {
+            return Config_.NandRead;
         }
-        case ELatencyType::kPcieTransfer: {
-            return cfg_.pcie_transfer;
+        case ELatencyType::PcieTransfer: {
+            return Config_.PcieTransfer;
         }
     }
 }
 
 void TLatencyManager::StartTimekeeping() {
-    start_ = std::chrono::steady_clock::now();
+#ifdef NoSleepMode
+    Total_ = std::chrono::nanoseconds::zero();
+#endif
+    Start_ = std::chrono::steady_clock::now();
 }
 
 std::chrono::steady_clock::duration TLatencyManager::CurrentRunDuration() const {
-    auto ans = std::chrono::steady_clock::now() - start_;
+    auto elapsed = std::chrono::steady_clock::now() - Start_;
 
 #ifdef NoSleepMode
-    ans += total_;
+    elapsed += Total_;
 #endif
 
-    return ans;
+    return elapsed;
 }
 
-void TLatencyManager::SetUp(const std::string& cfg_path) {
-    if (setted_up_) {
-        throw std::logic_error("already setted up");
+void TLatencyManager::SetUp(const std::string& configPath) {
+    if (IsConfigured_) {
+        throw std::logic_error("Latency manager already configured");
     }
-    const auto cfg = toml::parse_file(cfg_path);
+    const auto cfg = toml::parse_file(configPath);
 
     const auto readLatency = [&cfg](std::string_view name) {
         const auto value = cfg[name].value<std::string_view>();
@@ -90,13 +91,13 @@ void TLatencyManager::SetUp(const std::string& cfg_path) {
         return StringToNano(*value);
     };
 
-    cfg_ = {
-        .pcie_transfer = readLatency("pcie_transfer"),
-        .nand_read = readLatency("nand_read"),
-        .nand_program = readLatency("nand_program"),
-        .nand_erase = readLatency("nand_erase"),
+    Config_ = {
+        .PcieTransfer = readLatency("pcie_transfer"),
+        .NandRead = readLatency("nand_read"),
+        .NandProgram = readLatency("nand_program"),
+        .NandErase = readLatency("nand_erase"),
     };
-    setted_up_ = true;
+    IsConfigured_ = true;
 }
 
 TLatencyManager& TLatencyManager::Instance() {
@@ -114,10 +115,10 @@ void TLatencyManager::WaitForEach(ELatencyType type, uint64_t iters) {
 
 void TLatencyManager::Wait(std::chrono::nanoseconds latency) {
 #ifdef NoSleepMode
-    total_ += latency;
+    Total_ += latency;
 #else
     std::this_thread::sleep_for(latency);
 #endif
 }
 
-}
+}  // namespace NSimulator::NStats

@@ -13,7 +13,6 @@ void TSsd::Write(LogicalAddr firstLba, uint64_t blockCount) {
 }
 
 void TSsd::Execute(TIoCommand command) {
-    const auto start = std::chrono::steady_clock::now();
     Driver_.Submit(command);
 
     Controller_.ProcessOne();

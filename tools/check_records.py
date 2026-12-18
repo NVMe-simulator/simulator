@@ -124,6 +124,7 @@ def check_records(filename, args, project_files):
     if errors:
         return errors
     project_files = {Path(p).resolve() for p in project_files}
+    gtest_expansions = set()
 
     def visit(cursor):
         for child in cursor.get_children():
@@ -131,14 +132,25 @@ def check_records(filename, args, project_files):
                 continue
             if Path(child.location.file.name).resolve() not in project_files:
                 continue
+            # GoogleTest creates a Suite_Name_Test class and test_info_ at the
+            # macro call site. Only the generated declaration uses these names.
+            if child.kind == cindex.CursorKind.MACRO_INSTANTIATION:
+                if child.spelling in ("TEST", "TEST_F") and child.referenced:
+                    header = child.referenced.location.file
+                    if header and Path(header.name).parts[-2:] == ("gtest", "gtest.h"):
+                        gtest_expansions.add((child.location.file.name, child.location.offset))
+                continue
             if child.kind == cindex.CursorKind.INCLUSION_DIRECTIVE:
                 errors.extend(check_include(child))
                 continue
             if child.kind == cindex.CursorKind.ENUM_DECL:
                 errors.extend(check_enum(child))
             if child.kind in RECORDS and child.spelling:
-                errors.extend(check_fields(child))
                 name = child.spelling
+                origin = (child.location.file.name, child.location.offset)
+                if name.endswith("_Test") and origin in gtest_expansions:
+                    continue
+                errors.extend(check_fields(child))
                 location = f"{child.location.file}:{child.location.line}:{child.location.column}"
                 definition = child.get_definition()
                 if definition is None:

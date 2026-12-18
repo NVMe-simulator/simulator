@@ -4,40 +4,34 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
-#include <vector>
-
-using namespace std::chrono_literals;
-
-// #define NoSleepMode 0
 
 namespace NSimulator {
 
 enum class ELatencyType : int8_t {
-    kPcieTransfer,
+    PcieTransfer,
 
-    kNandRead,
-    kNandProgram,
-    kNandErase
+    NandRead,
+    NandProgram,
+    NandErase
 };
 
 namespace NStats {
 
 std::chrono::nanoseconds StringToNano(std::string_view str);
 
-
 struct TLatencyConfig {
-    std::chrono::nanoseconds pcie_transfer;
+    std::chrono::nanoseconds PcieTransfer;
 
-    std::chrono::nanoseconds nand_read;
-    std::chrono::nanoseconds nand_program;
-    std::chrono::nanoseconds nand_erase;
+    std::chrono::nanoseconds NandRead;
+    std::chrono::nanoseconds NandProgram;
+    std::chrono::nanoseconds NandErase;
 };
 
 class TLatencyManager {
 public:
     static TLatencyManager& Instance();
 
-    void SetUp(const std::string& cfg_path);
+    void SetUp(const std::string& configPath);
 
     std::chrono::nanoseconds GetLatency(ELatencyType);
 
@@ -52,17 +46,17 @@ private:
 
     void Wait(std::chrono::nanoseconds);
 
-    TLatencyConfig cfg_;
+    TLatencyConfig Config_{};
 
 #ifdef NoSleepMode
-    std::chrono::nanoseconds total_ = 0ns;
+    std::chrono::nanoseconds Total_{};
 #endif
 
-    bool setted_up_ = false;
+    bool IsConfigured_ = false;
 
-    std::chrono::steady_clock::time_point start_;
+    std::chrono::steady_clock::time_point Start_;
 };
 
-} // namespace NStats
+}  // namespace NStats
 
-} // namespace NSimulator
+}  // namespace NSimulator
