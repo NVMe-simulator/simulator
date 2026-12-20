@@ -45,5 +45,7 @@ jobs:
         run: cmake --preset dev
       - name: Build
         run: cmake --build --preset dev --parallel 2
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure --no-tests=error
       - name: Check code style
         run: cmake --build --preset dev --target lint

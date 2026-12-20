@@ -5,6 +5,8 @@
 #include <string>
 #include <string_view>
 
+#include <src/utils/generic/non_copyable.h>
+
 namespace NSimulator {
 
 enum class ELatencyType : int8_t {
@@ -18,8 +20,11 @@ enum class ELatencyType : int8_t {
 namespace NStats {
 
 std::chrono::nanoseconds StringToNano(std::string_view str);
+void BusySleep(std::chrono::nanoseconds);
 
 struct TLatencyConfig {
+    bool NoSleep;
+
     std::chrono::nanoseconds PcieTransfer;
 
     std::chrono::nanoseconds NandRead;
@@ -29,6 +34,22 @@ struct TLatencyConfig {
 
 class TLatencyManager {
 public:
+    class TDeferredWait : private TNonCopyable {
+    public:
+        ~TDeferredWait();
+
+        void AddLatency(ELatencyType type);
+
+    private:
+        friend class TLatencyManager;
+        explicit TDeferredWait(TLatencyManager& manager);
+
+        TLatencyManager& Manager_;
+        std::chrono::steady_clock::time_point Deadline_{};
+    };
+
+    TLatencyManager() = default;
+
     static TLatencyManager& Instance();
 
     void SetUp(const std::string& configPath);
@@ -37,24 +58,20 @@ public:
 
     void Wait(ELatencyType);
     void WaitForEach(ELatencyType, uint64_t);
+    TDeferredWait WaitOnScopeExit() &;
 
     void StartTimekeeping();
+    std::chrono::steady_clock::time_point SimulationTime() const;
     std::chrono::steady_clock::duration CurrentRunDuration() const;
 
 private:
-    TLatencyManager() = default;
-
     void Wait(std::chrono::nanoseconds);
 
     TLatencyConfig Config_{};
-
-#ifdef NoSleepMode
-    std::chrono::nanoseconds Total_{};
-#endif
-
     bool IsConfigured_ = false;
 
-    std::chrono::steady_clock::time_point Start_;
+    std::chrono::nanoseconds VirtualTimeOffset_{};
+    std::chrono::steady_clock::time_point RunStart_;
 };
 
 }  // namespace NStats
