@@ -13,7 +13,7 @@ enum class EDirection {
 
 class TPcieTransfer {
 public:
-    TLatency Transfer(EDirection direction, size_t bytes);
+    void Transfer(EDirection direction, size_t bytes);
 };
 
 }  // namespace NSimulator

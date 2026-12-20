@@ -3,14 +3,16 @@
 namespace NSimulator {
 
 // TODO(nand): calibrate array timings
-TLatency TNandDevice::Read(PhysicalAddr) {
-    return std::chrono::microseconds{50};
+void TNandDevice::Read(PhysicalAddr, NStats::TLatencyManager::TDeferredWait& wait) {
+    wait.AddLatency(ELatencyType::NandRead);
 }
-TLatency TNandDevice::Program(PhysicalAddr) {
-    return std::chrono::microseconds{200};
+
+void TNandDevice::Program(PhysicalAddr, NStats::TLatencyManager::TDeferredWait& wait) {
+    wait.AddLatency(ELatencyType::NandProgram);
 }
-TLatency TNandDevice::Erase(BlockAddr) {
-    return std::chrono::milliseconds{2};
+
+void TNandDevice::Erase(BlockAddr, NStats::TLatencyManager::TDeferredWait& wait) {
+    wait.AddLatency(ELatencyType::NandErase);
 }
 
 }  // namespace NSimulator

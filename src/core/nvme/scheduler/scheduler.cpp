@@ -3,14 +3,16 @@
 namespace NSimulator {
 
 // TODO(flash): Dispatch each operation when its channel is free
-TLatency TFlashScheduler::Read(PhysicalAddr address) {
-    return Device_.Read(address);
+void TFlashScheduler::Read(PhysicalAddr address, NStats::TLatencyManager::TDeferredWait& wait) {
+    Device_.Read(address, wait);
 }
-TLatency TFlashScheduler::Program(PhysicalAddr address) {
-    return Device_.Program(address);
+
+void TFlashScheduler::Program(PhysicalAddr address, NStats::TLatencyManager::TDeferredWait& wait) {
+    Device_.Program(address, wait);
 }
-TLatency TFlashScheduler::Erase(BlockAddr block) {
-    return Device_.Erase(block);
+
+void TFlashScheduler::Erase(BlockAddr block, NStats::TLatencyManager::TDeferredWait& wait) {
+    Device_.Erase(block, wait);
 }
 
 }  // namespace NSimulator

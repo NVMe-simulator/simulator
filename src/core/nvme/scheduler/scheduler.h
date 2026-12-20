@@ -7,9 +7,9 @@ namespace NSimulator {
 
 class TFlashScheduler {
 public:
-    TLatency Read(PhysicalAddr address);
-    TLatency Program(PhysicalAddr address);
-    TLatency Erase(BlockAddr block);
+    void Read(PhysicalAddr address, NStats::TLatencyManager::TDeferredWait& wait);
+    void Program(PhysicalAddr address, NStats::TLatencyManager::TDeferredWait& wait);
+    void Erase(BlockAddr block, NStats::TLatencyManager::TDeferredWait& wait);
 
 private:
     TNandDevice Device_;

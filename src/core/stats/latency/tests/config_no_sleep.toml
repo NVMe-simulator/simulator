@@ -1,0 +1,5 @@
+no_sleep = true
+pcie_transfer = "1ms"
+nand_read = "2ms"
+nand_program = "3ms"
+nand_erase = "4ms"
