@@ -1,10 +1,10 @@
 # Как контрибьютить
 
 ```sh
-cmake --preset dev                         # Настроить сборку
-cmake --build --preset dev --parallel       # Собрать
-cmake --build --preset dev --target lint    # Проверить кодстайл
-cmake --build --preset dev --target format  # Исправить форматирование
+cmake --preset dev                         # Configure the build
+cmake --build --preset dev --parallel       # Build
+cmake --build --preset dev --target lint    # Check code style
+cmake --build --preset dev --target format  # Apply formatting
 ```
 
 Модули подключаем через `add_subdirectory` в `CMakeLists.txt`
@@ -23,7 +23,7 @@ cmake --build --preset dev --target format  # Исправить формати�
 | Namespace | `NSimulator` |
 | Типы enum | `EStatus` |
 | Функции и методы | `SubmitCommand` |
-| Переменные и параметры | `queue_id` |
+| Переменные и параметры | `queueId` |
 | Public/protected поля классов и структур | `QueueId` |
 | Private поля классов и структур | `QueueId_` |
 | Глобальные/static константы, constexpr переменные | `kPageSize` |
