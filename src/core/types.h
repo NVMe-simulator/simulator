@@ -2,10 +2,22 @@
 
 #include <chrono>
 
-#include <src/utils/int_types.h>
+#include <src/utils/generic/int_types.h>
 
-using LogicalAddr = NSimulator::ui64;
-using PhysicalAddr = NSimulator::ui64;
-using BlockAddr = NSimulator::ui64;
+namespace NSimulator {
+
+struct TLogicalAddr {
+    ui64 Value;
+};
+
+struct TPhysicalAddr {
+    ui64 Value;
+};
+
+struct TBlockAddr {
+    ui64 Value;
+};
 
 using TLatency = std::chrono::nanoseconds;
+
+}  // namespace NSimulator

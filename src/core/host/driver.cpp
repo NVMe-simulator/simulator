@@ -1,7 +1,5 @@
 #include "driver.h"
 
-#include <src/utils/macro/macro.h>
-
 namespace NSimulator {
 
 TDriver::TDriver(TNvmeQueues& queues) : Queues_(queues) {

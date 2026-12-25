@@ -5,13 +5,13 @@
 namespace NSimulator {
 
 struct TTranslation {
-    PhysicalAddr Address;
+    TPhysicalAddr Address;
     TLatency Latency;
 };
 
 class TFtl {
 public:
-    TTranslation Translate(LogicalAddr logicalPage) const;
+    TTranslation Translate(TLogicalAddr logicalPage) const;
 };
 
 }  // namespace NSimulator

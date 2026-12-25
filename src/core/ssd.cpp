@@ -4,23 +4,25 @@
 
 namespace NSimulator {
 
-TLatency TSsd::Read(LogicalAddr firstLba, ui64 blockCount) {
+TSsd::TSsd(TSsdConfig config) : Controller_(Queues_, config) {
+}
+
+TIoResult TSsd::Read(TLogicalAddr firstLba, ui64 blockCount) {
     return Execute({EOpcode::Read, firstLba, blockCount});
 }
 
-TLatency TSsd::Write(LogicalAddr firstLba, ui64 blockCount) {
+TIoResult TSsd::Write(TLogicalAddr firstLba, ui64 blockCount) {
     return Execute({EOpcode::Write, firstLba, blockCount});
 }
 
-TLatency TSsd::Execute(TIoCommand command) {
+TIoResult TSsd::Execute(TIoCommand command) {
     const auto start = std::chrono::steady_clock::now();
     Driver_.Submit(command);
 
     const auto latency = Controller_.ProcessOne();
     std::this_thread::sleep_until(start + latency);
 
-    Driver_.Complete();
-    return latency;
+    return {Driver_.Complete(), latency};
 }
 
 }  // namespace NSimulator

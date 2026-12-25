@@ -1,7 +1,7 @@
 #pragma once
 
 #include <src/core/types.h>
-#include <src/utils/int_types.h>
+#include <src/utils/generic/int_types.h>
 
 namespace NSimulator {
 
@@ -17,7 +17,7 @@ enum class ECompletionStatus {
 
 struct TIoCommand {
     EOpcode Opcode;
-    LogicalAddr FirstLba;
+    TLogicalAddr FirstLba;
     ui64 BlockCount;
 };
 

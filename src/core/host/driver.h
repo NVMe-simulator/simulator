@@ -9,6 +9,7 @@ class TDriver {
 public:
     explicit TDriver(TNvmeQueues& queues);
 
+    // TODO: Split requests into commands that fit both the NVMe NLB limit and the device's maximum transfer size
     void Submit(TIoCommand command);
     ECompletionStatus Complete();
 

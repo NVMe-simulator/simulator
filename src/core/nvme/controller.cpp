@@ -1,11 +1,23 @@
 #include "controller.h"
 
-#include <src/core/page.h>
-#include <src/utils/int_types.h>
+#include <limits>
+
+#include <src/utils/generic/int_types.h>
+#include <src/utils/macro/macro.h>
 
 namespace NSimulator {
 
-TController::TController(TNvmeQueues& queues) : Queues_(queues) {
+namespace {
+
+// NVMe Read and Write encode the block count minus one in the 16-bit NLB field.
+constexpr ui64 kMaxBlocks = 65536;
+
+}  // namespace
+
+TController::TController(TNvmeQueues& queues, TSsdConfig config) : Queues_(queues), Config_(config) {
+    ENSURE(config.LogicalPageSize > 0, "Page size must be positive");
+    // TODO(ftl): Support mappings between different logical and physical page sizes.
+    ENSURE(config.LogicalPageSize == config.PhysicalPageSize, "Logical and physical page sizes must match");
 }
 
 TLatency TController::ProcessOne() {
@@ -16,32 +28,31 @@ TLatency TController::ProcessOne() {
 
     static constexpr usize kSqEntryBytes = 64;
     static constexpr usize kCqEntryBytes = 16;
-    static constexpr ui64 kMaxBlocks = 65536;
 
-    auto latency = Pcie_.Transfer(EDirection::ToDevice, kSqEntryBytes);
+    auto latency = Pcie_.HostToDevice(kSqEntryBytes);
     auto status = ECompletionStatus::Error;
 
     const auto count = command->BlockCount;
     if (count > 0 && count <= kMaxBlocks) {
-        const auto bytes = static_cast<usize>(count) * kPageSize;
+        const auto bytes = static_cast<usize>(count) * Config_.LogicalPageSize;
 
         switch (command->Opcode) {
             case EOpcode::Read:
                 for (ui64 i = 0; i < count; ++i) {
-                    const auto translation = Ftl_.Translate(command->FirstLba + i);
+                    const auto translation = Ftl_.Translate({command->FirstLba.Value + i});
                     latency += translation.Latency;
                     latency += Scheduler_.Read(translation.Address);
                 }
 
-                latency += Pcie_.Transfer(EDirection::ToHost, bytes);
+                latency += Pcie_.DeviceToHost(bytes);
                 status = ECompletionStatus::Success;
                 break;
 
             case EOpcode::Write:
-                latency += Pcie_.Transfer(EDirection::ToDevice, bytes);
+                latency += Pcie_.HostToDevice(bytes);
 
                 for (ui64 i = 0; i < count; ++i) {
-                    const auto translation = Ftl_.Translate(command->FirstLba + i);
+                    const auto translation = Ftl_.Translate({command->FirstLba.Value + i});
                     latency += translation.Latency;
                     latency += Scheduler_.Program(translation.Address);
                 }
@@ -50,7 +61,7 @@ TLatency TController::ProcessOne() {
         }
     }
 
-    latency += Pcie_.Transfer(EDirection::ToHost, kCqEntryBytes);
+    latency += Pcie_.DeviceToHost(kCqEntryBytes);
     Queues_.Completion.Post(status);
 
     return latency;
