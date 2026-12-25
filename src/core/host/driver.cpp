@@ -11,8 +11,9 @@ void TDriver::Submit(TIoCommand command) {
     Queues_.Submission.Submit(command);
 }
 
-void TDriver::Complete() {
-    ENSURE(Queues_.Completion.Poll() == ECompletionStatus::Success, "NVMe command failed");
+ECompletionStatus TDriver::Complete() {
+    // TODO: Wait for completion when asynchronous execution is supported
+    return Queues_.Completion.Poll().value();
 }
 
 }  // namespace NSimulator

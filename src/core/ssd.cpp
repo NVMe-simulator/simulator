@@ -4,11 +4,11 @@
 
 namespace NSimulator {
 
-TLatency TSsd::Read(LogicalAddr firstLba, uint64_t blockCount) {
+TLatency TSsd::Read(LogicalAddr firstLba, ui64 blockCount) {
     return Execute({EOpcode::Read, firstLba, blockCount});
 }
 
-TLatency TSsd::Write(LogicalAddr firstLba, uint64_t blockCount) {
+TLatency TSsd::Write(LogicalAddr firstLba, ui64 blockCount) {
     return Execute({EOpcode::Write, firstLba, blockCount});
 }
 

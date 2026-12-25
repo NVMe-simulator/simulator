@@ -1,8 +1,7 @@
 #include "controller.h"
 
-#include <limits>
-
 #include <src/core/page.h>
+#include <src/utils/int_types.h>
 
 namespace NSimulator {
 
@@ -15,20 +14,20 @@ TLatency TController::ProcessOne() {
         return TLatency::zero();
     }
 
-    static constexpr std::size_t kSqEntryBytes = 64;
-    static constexpr std::size_t kCqEntryBytes = 16;
-    static constexpr std::uint64_t kMaxBlocks = 65536;
+    static constexpr usize kSqEntryBytes = 64;
+    static constexpr usize kCqEntryBytes = 16;
+    static constexpr ui64 kMaxBlocks = 65536;
 
     auto latency = Pcie_.Transfer(EDirection::ToDevice, kSqEntryBytes);
     auto status = ECompletionStatus::Error;
 
     const auto count = command->BlockCount;
     if (count > 0 && count <= kMaxBlocks) {
-        const auto bytes = static_cast<std::size_t>(count) * kPageSize;
+        const auto bytes = static_cast<usize>(count) * kPageSize;
 
         switch (command->Opcode) {
             case EOpcode::Read:
-                for (uint64_t i = 0; i < count; ++i) {
+                for (ui64 i = 0; i < count; ++i) {
                     const auto translation = Ftl_.Translate(command->FirstLba + i);
                     latency += translation.Latency;
                     latency += Scheduler_.Read(translation.Address);
@@ -41,7 +40,7 @@ TLatency TController::ProcessOne() {
             case EOpcode::Write:
                 latency += Pcie_.Transfer(EDirection::ToDevice, bytes);
 
-                for (std::uint64_t i = 0; i < count; ++i) {
+                for (ui64 i = 0; i < count; ++i) {
                     const auto translation = Ftl_.Translate(command->FirstLba + i);
                     latency += translation.Latency;
                     latency += Scheduler_.Program(translation.Address);

@@ -1,8 +1,7 @@
 #pragma once
 
-#include <cstddef>
-
 #include <src/core/types.h>
+#include <src/utils/int_types.h>
 
 namespace NSimulator {
 
@@ -13,7 +12,7 @@ enum class EDirection {
 
 class TPcieTransfer {
 public:
-    TLatency Transfer(EDirection direction, size_t bytes);
+    TLatency Transfer(EDirection direction, usize bytes);
 };
 
 }  // namespace NSimulator

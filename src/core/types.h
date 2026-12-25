@@ -1,10 +1,11 @@
 #pragma once
 
 #include <chrono>
-#include <cstdint>
 
-using LogicalAddr = std::uint64_t;
-using PhysicalAddr = std::uint64_t;
-using BlockAddr = std::uint64_t;
+#include <src/utils/int_types.h>
+
+using LogicalAddr = NSimulator::ui64;
+using PhysicalAddr = NSimulator::ui64;
+using BlockAddr = NSimulator::ui64;
 
 using TLatency = std::chrono::nanoseconds;

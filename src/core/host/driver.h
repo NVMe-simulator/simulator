@@ -10,7 +10,7 @@ public:
     explicit TDriver(TNvmeQueues& queues);
 
     void Submit(TIoCommand command);
-    void Complete();
+    ECompletionStatus Complete();
 
 private:
     TNvmeQueues& Queues_;
