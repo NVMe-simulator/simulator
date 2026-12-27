@@ -119,6 +119,34 @@ TEST(EventLoop, NestedEventUsesTheTimeOfItsParent) {
     EXPECT_EQ(nestedTime, 25ns);
 }
 
+TEST(EventLoop, ProcessesEventsAtTheirOwnTimesDuringUserWork) {
+    TEventLoop loop;
+    loop.AdvanceTime(50us);
+    auto later = FinishAfter(loop, 31us);
+    auto nested = 0ns;
+    loop.ScheduleAfter(20us, [&] {
+        EXPECT_EQ(loop.Now(), 70us);
+        loop.ScheduleAfter(5us, [&] { nested = loop.Now(); });
+    });
+    auto boundary = FinishAfter(loop, 30us);
+
+    loop.AdvanceTime(30us);
+    EXPECT_EQ(nested, 75us);
+    EXPECT_TRUE(boundary.ready());
+    EXPECT_FALSE(later.ready());
+    EXPECT_EQ(loop.Now(), 80us);
+    EXPECT_EQ(loop.Wait(FinishAfter(loop, 50us)), 130us);
+    EXPECT_EQ(loop.Wait(later), 81us);
+}
+
+TEST(EventLoop, AdvanceTimeChecksTheInterval) {
+    TEventLoop loop;
+    loop.AdvanceTime(1ns);
+    EXPECT_THROW(loop.AdvanceTime(-1ns), TException);
+    EXPECT_THROW(loop.AdvanceTime(TDuration::max()), TException);
+    EXPECT_EQ(loop.Now(), 1ns);
+}
+
 TEST(EventLoop, WaitStopsWhenTheRequestedOperationCompletes) {
     TEventLoop loop;
     auto slow = FinishAfter(loop, 50ns);

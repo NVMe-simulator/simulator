@@ -1,15 +1,21 @@
 #pragma once
 
-#include <src/core/stats/latency/manager.h>
+#include <src/core/event_loop/event_loop.h>
+#include <src/core/simulation_context.h>
 #include <src/core/types.h>
 
 namespace NSimulator {
 
 class TNandDevice {
 public:
-    void Read(PhysicalAddr address, NStats::TLatencyManager::TDeferredWait& wait);
-    void Program(PhysicalAddr address, NStats::TLatencyManager::TDeferredWait& wait);
-    void Erase(BlockAddr block, NStats::TLatencyManager::TDeferredWait& wait);
+    explicit TNandDevice(TSimulationContext context);
+
+    TOperation<> Read(TPhysicalAddr address);
+    TOperation<> Program(TPhysicalAddr address);
+    TOperation<> Erase(TBlockAddr block);
+
+private:
+    TSimulationContext Context_;
 };
 
 }  // namespace NSimulator

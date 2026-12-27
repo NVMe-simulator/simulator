@@ -4,13 +4,9 @@
 
 namespace NSimulator {
 
-struct TTranslation {
-    PhysicalAddr Address;
-};
-
 class TFtl {
 public:
-    TTranslation Translate(LogicalAddr logicalPage) const;
+    TPhysicalAddr Translate(TLogicalAddr logicalPage) const;
 };
 
 }  // namespace NSimulator

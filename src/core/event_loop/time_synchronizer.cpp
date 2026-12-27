@@ -8,6 +8,7 @@ namespace NSimulator {
 
 namespace {
 
+// TODO(?): Needs more experiments.
 constexpr auto kSpinTime = std::chrono::microseconds(100);
 
 }  // namespace
@@ -15,10 +16,21 @@ constexpr auto kSpinTime = std::chrono::microseconds(100);
 TTimeSynchronizer::TTimeSynchronizer(bool realTime) : RealTime_(realTime) {
 }
 
-void TTimeSynchronizer::CheckDeadline(TDuration time) {
-    if (!Start_) {
+void TTimeSynchronizer::StartClock() {
+    if (RealTime_ && !Start_) {
         Start_ = TClock::now();
     }
+}
+
+TDuration TTimeSynchronizer::Elapsed() const {
+    if (!Start_) {
+        return TDuration::zero();
+    }
+    return std::chrono::duration_cast<TDuration>(TClock::now() - *Start_);
+}
+
+void TTimeSynchronizer::CheckDeadline(TDuration time) {
+    StartClock();
     ENSURE(time <= TClock::time_point::max() - *Start_, "Deadline is too far in the future");
 }
 

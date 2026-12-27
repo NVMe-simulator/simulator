@@ -2,17 +2,20 @@
 
 namespace NSimulator {
 
+TNandDevice::TNandDevice(TSimulationContext context) : Context_(context) {
+}
+
 // TODO(nand): calibrate array timings
-void TNandDevice::Read(PhysicalAddr, NStats::TLatencyManager::TDeferredWait& wait) {
-    wait.AddLatency(ELatencyType::NandRead);
+TOperation<> TNandDevice::Read(TPhysicalAddr) {
+    co_await Context_.Loop.Sleep(Context_.Config.Latencies.NandRead);
 }
 
-void TNandDevice::Program(PhysicalAddr, NStats::TLatencyManager::TDeferredWait& wait) {
-    wait.AddLatency(ELatencyType::NandProgram);
+TOperation<> TNandDevice::Program(TPhysicalAddr) {
+    co_await Context_.Loop.Sleep(Context_.Config.Latencies.NandProgram);
 }
 
-void TNandDevice::Erase(BlockAddr, NStats::TLatencyManager::TDeferredWait& wait) {
-    wait.AddLatency(ELatencyType::NandErase);
+TOperation<> TNandDevice::Erase(TBlockAddr) {
+    co_await Context_.Loop.Sleep(Context_.Config.Latencies.NandErase);
 }
 
 }  // namespace NSimulator

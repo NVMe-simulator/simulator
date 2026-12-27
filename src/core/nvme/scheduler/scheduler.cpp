@@ -2,18 +2,21 @@
 
 namespace NSimulator {
 
+TFlashScheduler::TFlashScheduler(TSimulationContext context) : Device_(context) {
+}
+
 // TODO(flash): Dispatch each operation when its channel is free
 // TODO(flash): Try Acquire/Release if we don't know when a resource will be free.
-void TFlashScheduler::Read(PhysicalAddr address, NStats::TLatencyManager::TDeferredWait& wait) {
-    Device_.Read(address, wait);
+TOperation<> TFlashScheduler::Read(TPhysicalAddr address) {
+    return Device_.Read(address);
 }
 
-void TFlashScheduler::Program(PhysicalAddr address, NStats::TLatencyManager::TDeferredWait& wait) {
-    Device_.Program(address, wait);
+TOperation<> TFlashScheduler::Program(TPhysicalAddr address) {
+    return Device_.Program(address);
 }
 
-void TFlashScheduler::Erase(BlockAddr block, NStats::TLatencyManager::TDeferredWait& wait) {
-    Device_.Erase(block, wait);
+TOperation<> TFlashScheduler::Erase(TBlockAddr block) {
+    return Device_.Erase(block);
 }
 
 }  // namespace NSimulator

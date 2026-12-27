@@ -1,8 +1,23 @@
 #pragma once
 
 #include <chrono>
-#include <cstdint>
 
-using LogicalAddr = std::uint64_t;
-using PhysicalAddr = std::uint64_t;
-using BlockAddr = std::uint64_t;
+#include <src/utils/generic/int_types.h>
+
+namespace NSimulator {
+
+struct TLogicalAddr {
+    ui64 Value;
+};
+
+struct TPhysicalAddr {
+    ui64 Value;
+};
+
+struct TBlockAddr {
+    ui64 Value;
+};
+
+using TDuration = std::chrono::nanoseconds;
+
+}  // namespace NSimulator

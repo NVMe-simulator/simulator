@@ -28,9 +28,25 @@ TDuration TEventLoop::Now() const {
     return Now_;
 }
 
+void TEventLoop::StartRealClock() {
+    Synchronizer_.StartClock();
+}
+
+TDuration TEventLoop::ElapsedRealTime() const {
+    return Synchronizer_.Elapsed();
+}
+
 void TEventLoop::ScheduleAfter(TDuration delay, TAction action) {
     ENSURE(action, "Event has no action");
     Events_.emplace(Synchronizer_.Deadline(Now_, delay), std::move(action));
+}
+
+void TEventLoop::AdvanceTime(TDuration duration) {
+    auto target = Synchronizer_.Deadline(Now_, duration);
+    while (!Events_.empty() && Events_.begin()->first <= target) {
+        RunNext();
+    }
+    SetTime(target);
 }
 
 void TEventLoop::SetTime(TDuration time) {

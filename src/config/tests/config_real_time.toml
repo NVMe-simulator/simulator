@@ -1,0 +1,13 @@
+[simulation]
+real_time = true
+collect_stats = false
+
+[ssd]
+logical_page_size = 8192
+physical_page_size = 8192
+
+[latencies]
+pcie_bytes_per_second = 1_000_000_000
+nand_read = "67ns"
+nand_program = "3ms"
+nand_erase = "4ms"

@@ -27,15 +27,23 @@ public:
     explicit TEventLoop(TTimeSynchronizer synchronizer = TTimeSynchronizer());
 
     TDuration Now() const;
+    void StartRealClock();
+    TDuration ElapsedRealTime() const;
     void ScheduleAfter(TDuration delay, TAction action);
+    void AdvanceTime(TDuration duration);
     [[nodiscard]] TSleep Sleep(TDuration duration);
 
-    template <typename TPromise>
-    auto Wait(TPromise&& operation) {
+    template <typename T>
+    T Wait(TOperation<T>& operation) {
         while (!operation.ready()) {
             RunNext();
         }
         return operation.get();
+    }
+
+    template <typename T>
+    T Wait(TOperation<T>&& operation) {
+        return Wait(operation);
     }
 
 private:

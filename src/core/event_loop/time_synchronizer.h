@@ -3,14 +3,16 @@
 #include <chrono>
 #include <optional>
 
-namespace NSimulator {
+#include <src/core/types.h>
 
-using TDuration = std::chrono::nanoseconds;
+namespace NSimulator {
 
 class TTimeSynchronizer {
 public:
     explicit TTimeSynchronizer(bool realTime = false);
 
+    void StartClock();
+    TDuration Elapsed() const;
     TDuration Deadline(TDuration now, TDuration delay);
     void WaitUntil(TDuration time);
 
