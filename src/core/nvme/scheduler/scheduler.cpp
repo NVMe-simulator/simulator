@@ -3,6 +3,7 @@
 namespace NSimulator {
 
 // TODO(flash): Dispatch each operation when its channel is free
+// TODO(flash): Try Acquire/Release if we don't know when a resource will be free.
 void TFlashScheduler::Read(PhysicalAddr address, NStats::TLatencyManager::TDeferredWait& wait) {
     Device_.Read(address, wait);
 }

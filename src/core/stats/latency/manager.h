@@ -54,6 +54,7 @@ public:
 
     void SetUp(const std::string& configPath);
 
+    bool IsRealTime() const;
     std::chrono::nanoseconds GetLatency(ELatencyType);
 
     void Wait(ELatencyType);

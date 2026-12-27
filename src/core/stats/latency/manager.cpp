@@ -82,6 +82,10 @@ void BusySleep(std::chrono::nanoseconds ns) {
     }
 }
 
+bool TLatencyManager::IsRealTime() const {
+    return !Config_.NoSleep;
+}
+
 std::chrono::nanoseconds TLatencyManager::GetLatency(ELatencyType type) {
     switch (type) {
         case ELatencyType::NandErase: {
