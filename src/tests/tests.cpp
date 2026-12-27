@@ -50,7 +50,7 @@ TEST(Simulator, SyncIncludesWorkBeforeAndAfterIo) {
         auto before = sim.Stats();
         EXPECT_GE(before.UserTime(), 2ms);
         std::this_thread::sleep_for(2ms);
-        sim.Sync();
+        sim.SyncTime();
         saved = sim.Stats();
         EXPECT_GE(saved.UserTime() - before.UserTime(), 2ms);
         EXPECT_EQ(saved.IoTime(), before.IoTime());
@@ -64,12 +64,12 @@ TEST(Simulator, SyncBetweenUserCalculations) {
     config.RealTime = true;
     TSimulator sim(config);
     std::this_thread::sleep_for(2ms);
-    sim.Sync();
+    sim.SyncTime();
     auto first = sim.Stats();
     EXPECT_GE(first.UserTime(), 2ms);
 
     std::this_thread::sleep_for(2ms);
-    sim.Sync();
+    sim.SyncTime();
     auto second = sim.Stats();
     EXPECT_GE(second.UserTime() - first.UserTime(), 2ms);
     EXPECT_EQ(second.IoTime(), 0ns);
@@ -89,7 +89,7 @@ TEST(Simulator, DisablingStatsKeepsTheModelRunning) {
     char byte;
     ASSERT_EQ(sim.PWrite("x", 1, 0), 1);
     ASSERT_EQ(sim.PRead(&byte, 1, 0), 1);
-    sim.Sync();
+    sim.SyncTime();
     EXPECT_EQ(byte, 'x');
     EXPECT_GE(sim.Now(), 1s);
     auto stats = sim.Stats();
@@ -228,7 +228,7 @@ TEST(Simulator, VirtualModeCountsCpuWorkBetweenCalls) {
     auto workStart = std::chrono::steady_clock::now();
     while (std::chrono::steady_clock::now() - workStart < 1ms) {
     }
-    sim.Sync();
+    sim.SyncTime();
     auto synced = sim.Stats();
     EXPECT_GT(synced.UserTime(), before.UserTime());
     EXPECT_EQ(synced.IoTime(), before.IoTime());
