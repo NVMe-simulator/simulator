@@ -1,22 +1,19 @@
 #include "transfer.h"
 
+#include <src/utils/macro/macro.h>
+
 namespace NSimulator {
-namespace {
 
-TLatency TransferLatency(usize bytes) {
+TPcieTransfer::TPcieTransfer(TSimulationContext context) : Context_(context) {
+}
+
+TOperation<> TPcieTransfer::Transfer(EDirection, usize bytes) {
     // TODO(pcie): calibrate bandwidth for each direction
-    constexpr TLatency kPerByte{1};
-    return kPerByte * static_cast<TLatency::rep>(bytes);
-}
-
-}  // namespace
-
-TLatency TPcieTransfer::HostToDevice(usize bytes) {
-    return TransferLatency(bytes);
-}
-
-TLatency TPcieTransfer::DeviceToHost(usize bytes) {
-    return TransferLatency(bytes);
+    auto bandwidth = Context_.Config.Latencies.PcieBytesPerSecond;
+    ENSURE(bandwidth > 0, "PCIe bandwidth must be positive");
+    auto time = (static_cast<ui128>(bytes) * TDuration::period::den + bandwidth - 1) / bandwidth;
+    ENSURE(time <= TDuration::max().count(), "PCIe transfer takes too long");
+    co_await Context_.Loop.Sleep(TDuration(static_cast<i64>(time)));
 }
 
 }  // namespace NSimulator

@@ -18,6 +18,6 @@ struct TBlockAddr {
     ui64 Value;
 };
 
-using TLatency = std::chrono::nanoseconds;
+using TDuration = std::chrono::nanoseconds;
 
 }  // namespace NSimulator

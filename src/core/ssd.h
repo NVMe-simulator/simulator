@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ssd_config.h"
-#include "types.h"
+#include "simulation_context.h"
+#include <src/core/event_loop/event_loop.h>
 #include <src/core/host/driver.h>
 #include <src/core/interface/command.h>
 #include <src/core/nvme/controller.h>
@@ -10,23 +10,18 @@
 
 namespace NSimulator {
 
-struct TIoResult {
-    ECompletionStatus Status;
-    TLatency Latency;
-};
-
 class TSsd : private TNonCopyable {
 public:
-    explicit TSsd(TSsdConfig config = {});
+    explicit TSsd(TSimulationContext context);
 
-    TIoResult Read(TLogicalAddr firstLba, ui64 blockCount);
-    TIoResult Write(TLogicalAddr firstLba, ui64 blockCount);
+    TOperation<ECompletionStatus> Read(usize count, ui64 offset);
+    TOperation<ECompletionStatus> Write(usize count, ui64 offset);
 
 private:
-    TIoResult Execute(TIoCommand command);
+    TOperation<ECompletionStatus> Execute(EOpcode opcode, usize count, ui64 offset);
 
     TNvmeQueues Queues_;
-    TDriver Driver_{Queues_};
+    TDriver Driver_;
     TController Controller_;
 };
 

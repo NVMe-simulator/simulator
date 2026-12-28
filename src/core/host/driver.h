@@ -1,20 +1,21 @@
 #pragma once
 
 #include <src/core/interface/queues.h>
+#include <src/utils/generic/int_types.h>
 
 namespace NSimulator {
 
 // TODO: Model the NVMe doorbell writes over PCIe
 class TDriver {
 public:
-    explicit TDriver(TNvmeQueues& queues);
+    TDriver(TNvmeQueues& queues, usize pageSize);
 
-    // TODO: Split requests into commands that fit both the NVMe NLB limit and the device's maximum transfer size
-    void Submit(TIoCommand command);
+    void Submit(EOpcode opcode, usize count, ui64 offset);
     ECompletionStatus Complete();
 
 private:
     TNvmeQueues& Queues_;
+    usize PageSize_;
 };
 
 }  // namespace NSimulator

@@ -123,10 +123,13 @@ def main():
             entries.setdefault(path, []).append(entry)
 
     includes = system_includes()
-    # Wheel binaries also need the host SDK paths when using a build database.
-    tidy_command += ["--extra-arg=" + arg for arg in includes]
-    # Headers without their own build command use the project's C++23 standard.
-    fallback = ["-x", "c++", "-std=c++23", "-I" + str(ROOT), *includes]
+    # clang-tidy finds the Linux toolchain itself. Forcing the host compiler's
+    # intrinsic headers ahead of its own breaks builds across LLVM versions.
+    # On macOS the wheel needs the Xcode SDK and framework search paths.
+    if sys.platform == "darwin":
+        tidy_command += ["--extra-arg=" + arg for arg in includes]
+    # Standalone headers without a matching source use the project's C++23 standard.
+    fallback = ["-x", "c++", "-std=c++23", "-I" + str(ROOT)]
     for path in files:
         commands = entries.get(path)
         if commands:
@@ -137,10 +140,11 @@ def main():
             failed = True
             continue
         else:
-            # Headers are also parsed on their own: Google requires self-contained
-            # headers. In database mode they are additionally checked in each TU.
-            failed |= run([*tidy_command, str(path), "--", *fallback])
-            argument_sets = [fallback]
+            # Parse headers on their own with the target's dependency paths and defines.
+            source = entries.get(path.with_suffix(".cpp"))
+            args = ["-x", "c++", *database_arguments(source[0])] if source else fallback
+            failed |= run([*tidy_command, str(path), "--", *args])
+            argument_sets = [args + includes]
         for args in argument_sets:
             errors = check_records(path, args, files)
             for error in errors:

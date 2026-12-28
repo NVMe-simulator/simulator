@@ -1,0 +1,9 @@
+#pragma once
+
+namespace NSimulator::NTests {
+
+inline constexpr char kConfigPath[] = R"(@CMAKE_CURRENT_SOURCE_DIR@/tests/config.toml)";
+inline constexpr char kRealTimeConfigPath[] = R"(@CMAKE_CURRENT_SOURCE_DIR@/tests/config_real_time.toml)";
+inline constexpr char kInvalidConfigPath[] = R"(@CMAKE_CURRENT_BINARY_DIR@/invalid_duration.toml)";
+
+}  // namespace NSimulator::NTests

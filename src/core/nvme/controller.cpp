@@ -7,64 +7,53 @@
 
 namespace NSimulator {
 
-namespace {
-
-// NVMe Read and Write encode the block count minus one in the 16-bit NLB field.
-constexpr ui64 kMaxBlocks = 65536;
-
-}  // namespace
-
-TController::TController(TNvmeQueues& queues, TSsdConfig config) : Queues_(queues), Config_(config) {
-    ENSURE(config.LogicalPageSize > 0, "Page size must be positive");
-    // TODO(ftl): Support mappings between different logical and physical page sizes.
-    ENSURE(config.LogicalPageSize == config.PhysicalPageSize, "Logical and physical page sizes must match");
+TController::TController(TNvmeQueues& queues, TSimulationContext context)
+    : Queues_(queues), PageSize_(context.Config.Ssd.LogicalPageSize), Pcie_(context), Scheduler_(context) {
+    ENSURE(PageSize_ > 0, "Page size must be positive");
+    // TODO(ftl): Support different logical and physical page sizes.
+    ENSURE(PageSize_ == context.Config.Ssd.PhysicalPageSize, "Logical and physical page sizes must match");
 }
 
-TLatency TController::ProcessOne() {
+TOperation<> TController::ProcessOne() {
     const auto command = Queues_.Submission.Fetch();
     if (!command) {
-        return TLatency::zero();
+        co_return;
     }
 
     static constexpr usize kSqEntryBytes = 64;
     static constexpr usize kCqEntryBytes = 16;
+    static constexpr ui64 kMaxBlocks = 65536;
 
-    auto latency = Pcie_.HostToDevice(kSqEntryBytes);
+    co_await Pcie_.Transfer(EDirection::ToDevice, kSqEntryBytes);
     auto status = ECompletionStatus::Error;
 
     const auto count = command->BlockCount;
-    if (count > 0 && count <= kMaxBlocks) {
-        const auto bytes = static_cast<usize>(count) * Config_.LogicalPageSize;
-
+    if (count > 0 && count <= kMaxBlocks && count <= std::numeric_limits<usize>::max() / PageSize_) {
+        auto bytes = static_cast<usize>(count) * PageSize_;
+        // TODO(flash): Pass all pages to the scheduler so it can run independently
         switch (command->Opcode) {
             case EOpcode::Read:
                 for (ui64 i = 0; i < count; ++i) {
-                    const auto translation = Ftl_.Translate({command->FirstLba.Value + i});
-                    latency += translation.Latency;
-                    latency += Scheduler_.Read(translation.Address);
+                    auto address = Ftl_.Translate({command->FirstLba.Value + i});
+                    co_await Scheduler_.Read(address);
                 }
-
-                latency += Pcie_.DeviceToHost(bytes);
+                co_await Pcie_.Transfer(EDirection::ToHost, bytes);
                 status = ECompletionStatus::Success;
                 break;
 
             case EOpcode::Write:
-                latency += Pcie_.HostToDevice(bytes);
-
+                co_await Pcie_.Transfer(EDirection::ToDevice, bytes);
                 for (ui64 i = 0; i < count; ++i) {
-                    const auto translation = Ftl_.Translate({command->FirstLba.Value + i});
-                    latency += translation.Latency;
-                    latency += Scheduler_.Program(translation.Address);
+                    auto address = Ftl_.Translate({command->FirstLba.Value + i});
+                    co_await Scheduler_.Program(address);
                 }
                 status = ECompletionStatus::Success;
                 break;
         }
     }
 
-    latency += Pcie_.DeviceToHost(kCqEntryBytes);
+    co_await Pcie_.Transfer(EDirection::ToHost, kCqEntryBytes);
     Queues_.Completion.Post(status);
-
-    return latency;
 }
 
 }  // namespace NSimulator

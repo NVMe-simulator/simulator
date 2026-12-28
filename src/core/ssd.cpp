@@ -1,28 +1,23 @@
 #include "ssd.h"
 
-#include <thread>
-
 namespace NSimulator {
 
-TSsd::TSsd(TSsdConfig config) : Controller_(Queues_, config) {
+TSsd::TSsd(TSimulationContext context)
+    : Driver_(Queues_, context.Config.Ssd.LogicalPageSize), Controller_(Queues_, context) {
 }
 
-TIoResult TSsd::Read(TLogicalAddr firstLba, ui64 blockCount) {
-    return Execute({EOpcode::Read, firstLba, blockCount});
+TOperation<ECompletionStatus> TSsd::Read(usize count, ui64 offset) {
+    return Execute(EOpcode::Read, count, offset);
 }
 
-TIoResult TSsd::Write(TLogicalAddr firstLba, ui64 blockCount) {
-    return Execute({EOpcode::Write, firstLba, blockCount});
+TOperation<ECompletionStatus> TSsd::Write(usize count, ui64 offset) {
+    return Execute(EOpcode::Write, count, offset);
 }
 
-TIoResult TSsd::Execute(TIoCommand command) {
-    const auto start = std::chrono::steady_clock::now();
-    Driver_.Submit(command);
-
-    const auto latency = Controller_.ProcessOne();
-    std::this_thread::sleep_until(start + latency);
-
-    return {Driver_.Complete(), latency};
+TOperation<ECompletionStatus> TSsd::Execute(EOpcode opcode, usize count, ui64 offset) {
+    Driver_.Submit(opcode, count, offset);
+    co_await Controller_.ProcessOne();
+    co_return Driver_.Complete();
 }
 
 }  // namespace NSimulator

@@ -14,6 +14,20 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
     add_compile_options("-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=")
 endif()
 
+include(CTest)
+if(BUILD_TESTING)
+    include(FetchContent)
+    set(BUILD_GMOCK OFF)
+    set(INSTALL_GTEST OFF)
+    FetchContent_Declare(
+        googletest
+        GIT_REPOSITORY https://github.com/google/googletest.git
+        GIT_TAG 063de7e9578f82b369302001269680b4b1553359 # v1.18.0
+    )
+    FetchContent_MakeAvailable(googletest)
+    include(GoogleTest)
+endif()
+
 add_subdirectory(src)
 add_subdirectory(app)
 
