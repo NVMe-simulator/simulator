@@ -168,9 +168,12 @@ def check_records(filename, args, project_files):
                     pattern = prefix + r"[A-Z][a-zA-Z0-9]*"
                     expected = prefix + "Name"
                 if re.fullmatch(pattern, name) is None:
-                    errors.append(
-                        f"{location}: {name}: expected {expected} [project-record-naming]"
-                    )
+                    # A specialization must keep the original library template's name.
+                    primary = cindex.conf.lib.clang_getSpecializedCursorTemplate(child)
+                    if not primary or Path(primary.location.file.name).resolve() in project_files:
+                        errors.append(
+                            f"{location}: {name}: expected {expected} [project-record-naming]"
+                        )
             visit(child)
 
     visit(unit.cursor)

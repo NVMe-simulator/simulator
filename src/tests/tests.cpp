@@ -273,10 +273,10 @@ TEST(Simulator, IndependentOperationsOverlapOnOneLoop) {
     TNandDevice nand(context);
     TPcieTransfer pcie(context);
 
-    auto erase = nand.Erase(TBlockAddr{0});
+    auto erase = loop.Start(nand.Erase(TBlockAddr{0}));
     loop.Wait(pcie.Transfer(EDirection::ToHost, 4097));
     EXPECT_EQ(loop.Now(), 1025ns);
-    EXPECT_FALSE(erase.ready());
+    EXPECT_FALSE(erase.operator co_await().await_ready());
     loop.Wait(erase);
     EXPECT_EQ(loop.Now(), 2ms);
 }

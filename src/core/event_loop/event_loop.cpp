@@ -1,27 +1,23 @@
 #include "event_loop.h"
 
-#include <boost/asio/io_context.hpp>
-#include <boost/cobalt/this_thread.hpp>
-#include <boost/cobalt/unique_handle.hpp>
-#include <tuple>
+#include <exception>
 #include <utility>
 
 #include <src/utils/macro/macro.h>
 
 namespace NSimulator {
 
-TEventLoop::TEventLoop(TTimeSynchronizer synchronizer) : Synchronizer_(synchronizer) {
-    if (!boost::cobalt::this_thread::has_executor()) {
-        thread_local boost::asio::io_context context;
-        boost::cobalt::this_thread::set_executor(context.get_executor());
-    }
+TEventLoop::TEventLoop(TTimeSynchronizer synchronizer) : Synchronizer_(synchronizer), Background_(*this) {
 }
 
-void TEventLoop::TSleep::await_suspend(std::coroutine_handle<> next) const {
-    using TContinuation = boost::cobalt::unique_handle<void>;
-    const auto time = Loop.Synchronizer_.Deadline(Loop.Now_, Duration);
-    Loop.Events_.emplace(std::piecewise_construct, std::forward_as_tuple(time),
-                         std::forward_as_tuple(std::in_place_type<TContinuation>, next.address()));
+void TEventLoop::TSleep::await_suspend(corral::Handle next) {
+    auto time = Loop.Synchronizer_.Deadline(Loop.Now_, Duration);
+    Event = Loop.Events_.emplace(time, next);
+}
+
+std::true_type TEventLoop::TSleep::await_cancel(corral::Handle) noexcept {
+    Loop.Events_.erase(Event);
+    return {};
 }
 
 TDuration TEventLoop::Now() const {
@@ -58,7 +54,23 @@ void TEventLoop::SetTime(TDuration time) {
 }
 
 TEventLoop::TSleep TEventLoop::Sleep(TDuration duration) {
-    return {std::suspend_always(), *this, duration};
+    return {std::suspend_always(), *this, duration, {}};
+}
+
+void TEventLoop::Run() {
+    Running_ = true;
+    while (Running_) {
+        try {
+            RunNext();
+        } catch (...) {
+            if (OnError_.empty()) {
+                Running_ = false;
+                throw;
+            }
+            Error_ = std::current_exception();
+            OnError_.unparkOne();
+        }
+    }
 }
 
 void TEventLoop::RunNext() {

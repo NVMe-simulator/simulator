@@ -1,15 +1,16 @@
 target_sources(nvme_core PRIVATE event_loop.cpp time_synchronizer.cpp)
 
 include(FetchContent)
-set(BOOST_INCLUDE_LIBRARIES cobalt)
+set(SKIP_TESTS ON)
+set(SKIP_EXAMPLES ON)
 FetchContent_Declare(
-    Boost
-    URL https://github.com/boostorg/boost/releases/download/boost-1.88.0/boost-1.88.0-cmake.tar.xz
-    URL_HASH SHA256=f48b48390380cfb94a629872346e3a81370dc498896f16019ade727ab72eb1ec
+    corral
+    GIT_REPOSITORY https://github.com/hudson-trading/corral.git
+    GIT_TAG 35b2324cb43dc7e341a171d31ecce76cd59a4255
 )
-FetchContent_MakeAvailable(Boost)
+FetchContent_MakeAvailable(corral)
 
-target_link_libraries(nvme_core PUBLIC Boost::cobalt)
+target_link_libraries(nvme_core PUBLIC corral::corral)
 
 if(BUILD_TESTING)
     add_executable(event_loop_tests tests/tests.cpp)
